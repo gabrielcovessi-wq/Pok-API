@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Quem é esse Pokémon?</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #ef5350; color: white; text-align: center; padding: 20px; }
+        .container { background-color: white; color: #333; max-width: 400px; margin: 0 auto; padding: 20px; border-radius: 15px; box-shadow: 0 6px 12px rgba(0,0,0,0.3); }
+        img { width: 200px; height: 200px; transition: filter 0.5s; }
+        /* Efeito de silhueta preta */
+        .silhueta { filter: brightness(0); }
+        .opcoes { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+        button { padding: 12px; font-size: 16px; background-color: #3b4cca; color: white; border: none; border-radius: 8px; cursor: pointer; text-transform: capitalize; font-weight: bold; }
+        button:hover { background-color: #2a3799; }
+        #resultado { font-weight: bold; margin-top: 15px; font-size: 18px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Quem é esse Pokémon?</h1>
+        <p>Acertos: <span id="placar">0</span></p>
+        <img id="pokemon-img" class="silhueta" src="" alt="Pokémon">
+        <div class="opcoes" id="botoes-opcoes"></div>
+        <p id="resultado"></p>
+    </div>
+
+    <script>
+        let pokemonCorreto = null;
+        let placar = 0;
+
+        // Busca um Pokémon aleatório de 1 a 151
+        async function buscarPokemon(id) {
+            const resposta = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
+            return await resposta.json();
+        }
+
+        async function novaRodada() {
+            const img = document.getElementById('pokemon-img');
+            const divBotoes = document.getElementById('botoes-opcoes');
+            document.getElementById('resultado').innerText = "Carregando...";
+            divBotoes.innerHTML = "";
+            img.classList.add('silhueta'); // Esconde o Pokémon
+
+            // Gera 4 IDs únicos aleatórios
+            let ids = new Set();
+            while (ids.size < 4) {
+                ids.add(Math.floor(Math.random() * 151) + 1);
+            }
+            const listaIds = Array.from(ids);
+
+            // Busca os dados dos 4 Pokémons na API
+            const promessas = listaIds.map(id => buscarPokemon(id));
+            const pokemons = await Promise.all(promessas);
+
+            // Define o primeiro da lista como o correto e embaralha os botões
+            pokemonCorreto = pokemons[0];
+            img.src = pokemonCorreto.sprites.other['official-artwork'].front_default;
+            document.getElementById('resultado').innerText = "";
+
+            const opcoesEmbaralhadas = pokemons.sort(() => Math.random() - 0.5);
+
+            opcoesEmbaralhadas.forEach(poke => {
+                const btn = document.createElement('button');
+                btn.innerText = poke.name;
+                btn.onclick = () => verificar(poke.name);
+                divBotoes.appendChild(btn);
+            });
+        }
+
+        function verificar(nomeEscolhido) {
+            // Revela o Pokémon tirando a silhueta
+            document.getElementById('pokemon-img').classList.remove('silhueta');
+            const res = document.getElementById('resultado');
+
+            if (nomeEscolhido === pokemonCorreto.name) {
+                placar++;
+                document.getElementById('placar').innerText = placar;
+                res.style.color = "green";
+                res.innerText = `Isso mesmo! É o ${pokemonCorreto.name.toUpperCase()}!`;
+            } else {
+                res.style.color = "red";
+                res.innerText = `Errou! Era o ${pokemonCorreto.name.toUpperCase()}.`;
+            }
+
+            setTimeout(novaRodada, 2000);
+        }
+
+        novaRodada();
+    </script>
+</body>
+</html>
